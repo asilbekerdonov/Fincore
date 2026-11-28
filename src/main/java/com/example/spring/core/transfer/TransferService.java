@@ -91,7 +91,7 @@ public class TransferService {
                 amount,
                 Instant.now()
         ));
-        audit.log("transfer completed: id=" + saved.getId());
+
         return saved;
     }
 
@@ -104,10 +104,11 @@ public class TransferService {
     @Transactional(readOnly = true)
     public Page<Transfer> getHistory(Long accountId,  Status status, BigDecimal minAmount, Pageable pageable  ) {
         if (accountId != null && !accounts.existsById(accountId)) {
-            throw new EntityNotFoundException("Счёт с ID " + accountId + " не найден");
+            throw new EntityNotFoundException("Balance with ID " + accountId + " not found!");
         }
-        if (minAmount.compareTo(BigDecimal.ZERO) >= 0) {
-            throw new IllegalArgumentException("Amount cannot equals to 0 or less ");
+
+        if ( minAmount != null && minAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount cannot equals to 0 or less!");
         }
 
         Specification<Transfer> spec = Specification
