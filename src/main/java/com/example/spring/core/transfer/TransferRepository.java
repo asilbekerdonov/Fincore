@@ -37,5 +37,8 @@ public interface TransferRepository extends JpaRepository<Transfer, Long> , JpaS
     }
 
 
+    long countByStatus(Status status);
+
+
 
 }

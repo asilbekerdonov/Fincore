@@ -9,3 +9,7 @@ management:
       exposure:
         include: health,info,metrics
 
+fincore:
+  monitor:
+    enabled: true
+    delay-ms: 60000
