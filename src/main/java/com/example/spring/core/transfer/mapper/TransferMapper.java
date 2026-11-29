@@ -1,6 +1,6 @@
 package com.example.spring.core.web.mappers;
 import com.example.spring.core.transfer.Transfer;
-import com.example.spring.core.web.dto.transfer.TransferResponse;
+import com.example.spring.core.transfer.dto.TransferResponse;
 
 public final class TransferMapper {
 

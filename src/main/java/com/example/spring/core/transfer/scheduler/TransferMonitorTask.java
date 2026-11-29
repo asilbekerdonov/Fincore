@@ -1,8 +1,8 @@
 package com.example.spring.core.scheduler;
 
-import com.example.spring.core.transfer.Status;
+import com.example.spring.core.transfer.entity.Status;
 
-import com.example.spring.core.transfer.TransferRepository;
+import com.example.spring.core.transfer.repository.TransferRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

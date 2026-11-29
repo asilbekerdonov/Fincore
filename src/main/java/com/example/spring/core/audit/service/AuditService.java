@@ -1,6 +1,8 @@
 package com.example.spring.core.audit;
 
 
+import com.example.spring.core.audit.entity.AuditLog;
+import com.example.spring.core.audit.repository.AuditLogRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
