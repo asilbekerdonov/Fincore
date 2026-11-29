@@ -1,5 +1,6 @@
-package com.example.spring.core.account;
+package com.example.spring.core.account.repository;
 
+import com.example.spring.core.account.entity.Account;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 

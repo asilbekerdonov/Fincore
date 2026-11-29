@@ -1,4 +1,4 @@
-package com.example.spring.core.account;
+package com.example.spring.core.account.entity;
 
 import jakarta.persistence.*;
 

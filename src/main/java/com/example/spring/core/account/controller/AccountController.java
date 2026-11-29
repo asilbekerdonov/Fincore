@@ -1,9 +1,10 @@
-package com.example.spring.core.web.controllers;
+package com.example.spring.core.account.controller;
 
-import com.example.spring.core.account.Account;
-import com.example.spring.core.account.AccountService;
-import com.example.spring.core.web.dto.account.AccountResponse;
-import com.example.spring.core.web.mappers.AccountMapper;
+import com.example.spring.core.account.entity.Account;
+import com.example.spring.core.account.mapper.AccountMapper;
+import com.example.spring.core.account.service.AccountService;
+
+import com.example.spring.core.account.dto.AccountResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

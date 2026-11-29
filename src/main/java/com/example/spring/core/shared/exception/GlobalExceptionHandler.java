@@ -1,4 +1,4 @@
-package com.example.spring.core.web.exception;
+package com.example.spring.core.shared.exception;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;

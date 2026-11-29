@@ -1,4 +1,4 @@
-package com.example.spring.core.web.dto.account;
+package com.example.spring.core.account.dto;
 
 import java.math.BigDecimal;
 

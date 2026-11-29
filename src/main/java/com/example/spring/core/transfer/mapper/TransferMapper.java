@@ -1,5 +1,5 @@
-package com.example.spring.core.web.mappers;
-import com.example.spring.core.transfer.Transfer;
+package com.example.spring.core.transfer.mapper;
+import com.example.spring.core.transfer.entity.Transfer;
 import com.example.spring.core.transfer.dto.TransferResponse;
 
 public final class TransferMapper {

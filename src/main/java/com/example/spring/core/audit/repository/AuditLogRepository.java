@@ -1,4 +1,4 @@
-package com.example.spring.core.audit;
+package com.example.spring.core.audit.repository;
 
 import com.example.spring.core.audit.entity.AuditLog;
 import org.springframework.data.jpa.repository.JpaRepository;

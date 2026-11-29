@@ -1,4 +1,4 @@
-package com.example.spring.core.web.exception;
+package com.example.spring.core.shared.exception;
 
 
 

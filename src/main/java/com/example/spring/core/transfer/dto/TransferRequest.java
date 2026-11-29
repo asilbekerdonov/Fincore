@@ -1,4 +1,4 @@
-package com.example.spring.core.web.dto.transfer;
+package com.example.spring.core.transfer.dto;
 
 
 import jakarta.validation.constraints.NotNull;

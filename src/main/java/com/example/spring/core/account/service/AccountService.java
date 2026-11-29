@@ -1,6 +1,8 @@
-package com.example.spring.core.account;
+package com.example.spring.core.account.service;
 
 
+import com.example.spring.core.account.entity.Account;
+import com.example.spring.core.account.repository.AccountRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

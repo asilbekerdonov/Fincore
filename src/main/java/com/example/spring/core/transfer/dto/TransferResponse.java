@@ -1,6 +1,6 @@
-package com.example.spring.core.web.dto.transfer;
+package com.example.spring.core.transfer.dto;
 
-import com.example.spring.core.transfer.Status;
+import com.example.spring.core.transfer.entity.Status;
 
 import java.math.BigDecimal;
 import java.time.Instant;

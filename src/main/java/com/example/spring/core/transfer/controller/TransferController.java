@@ -1,11 +1,11 @@
-package com.example.spring.core.web.controllers;
+package com.example.spring.core.transfer.controller;
 
-import com.example.spring.core.transfer.Status;
-import com.example.spring.core.transfer.Transfer;
+import com.example.spring.core.transfer.entity.Status;
+import com.example.spring.core.transfer.entity.Transfer;
 import com.example.spring.core.transfer.TransferService;
-import com.example.spring.core.web.mappers.TransferMapper;
-import com.example.spring.core.web.dto.transfer.TransferRequest;
-import com.example.spring.core.web.dto.transfer.TransferResponse;
+import com.example.spring.core.transfer.mapper.TransferMapper;
+import com.example.spring.core.transfer.dto.TransferRequest;
+import com.example.spring.core.transfer.dto.TransferResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

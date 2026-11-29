@@ -1,4 +1,4 @@
-package com.example.spring.core.transfer;
+package com.example.spring.core.transfer.entity;
 
 import jakarta.persistence.*;
 

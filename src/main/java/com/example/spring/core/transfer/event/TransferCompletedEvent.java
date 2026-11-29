@@ -1,4 +1,4 @@
-package com.example.spring.core.events;
+package com.example.spring.core.transfer.event;
 
 import java.math.BigDecimal;
 import java.time.Instant;

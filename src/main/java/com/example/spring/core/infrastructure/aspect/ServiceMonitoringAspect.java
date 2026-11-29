@@ -1,4 +1,4 @@
-package com.example.spring.core.aspect;
+package com.example.spring.core.infrastructure.aspect;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;

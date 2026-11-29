@@ -1,13 +1,16 @@
 package com.example.spring.core.transfer;
 
-import com.example.spring.core.account.Account;
-import com.example.spring.core.account.AccountRepository;
-import com.example.spring.core.audit.AuditService;
+import com.example.spring.core.account.entity.Account;
+import com.example.spring.core.account.repository.AccountRepository;
+import com.example.spring.core.audit.service.AuditService;
 
 
 import com.example.spring.core.config.TransferProperties;
-import com.example.spring.core.events.TransferCompletedEvent;
-import com.example.spring.core.web.exception.BusinessRuleConflictException;
+import com.example.spring.core.transfer.event.TransferCompletedEvent;
+import com.example.spring.core.transfer.entity.Status;
+import com.example.spring.core.transfer.entity.Transfer;
+import com.example.spring.core.transfer.repository.TransferRepository;
+import com.example.spring.core.shared.exception.BusinessRuleConflictException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;

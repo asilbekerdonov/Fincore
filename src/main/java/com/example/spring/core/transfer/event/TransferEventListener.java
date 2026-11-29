@@ -1,7 +1,6 @@
-package com.example.spring.core.listener;
+package com.example.spring.core.transfer.event;
 
-import com.example.spring.core.audit.AuditService;
-import com.example.spring.core.transfer.event.TransferCompletedEvent;
+import com.example.spring.core.audit.service.AuditService;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;

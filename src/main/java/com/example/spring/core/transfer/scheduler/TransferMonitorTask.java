@@ -1,4 +1,4 @@
-package com.example.spring.core.scheduler;
+package com.example.spring.core.transfer.scheduler;
 
 import com.example.spring.core.transfer.entity.Status;
 

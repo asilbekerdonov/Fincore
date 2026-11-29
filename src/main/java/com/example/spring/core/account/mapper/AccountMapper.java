@@ -1,7 +1,8 @@
-package com.example.spring.core.web.mappers;
+package com.example.spring.core.account.mapper;
 
-import com.example.spring.core.account.Account;
-import com.example.spring.core.web.dto.account.AccountResponse;
+import com.example.spring.core.account.entity.Account;
+import com.example.spring.core.account.dto.AccountResponse;
+
 
 public class AccountMapper {
     public AccountMapper() {}

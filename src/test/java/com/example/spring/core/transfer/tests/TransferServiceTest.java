@@ -2,14 +2,13 @@ package com.example.spring.core.transfer.tests;
 
 
 
-import com.example.spring.core.account.Account;
-import com.example.spring.core.account.AccountRepository;
-import com.example.spring.core.audit.AuditService;
+import com.example.spring.core.account.entity.Account;
+import com.example.spring.core.account.repository.AccountRepository;
+import com.example.spring.core.audit.service.AuditService;
 import com.example.spring.core.config.TransferProperties;
-import com.example.spring.core.events.TransferCompletedEvent;
-import com.example.spring.core.transfer.Status;
-import com.example.spring.core.transfer.Transfer;
-import com.example.spring.core.transfer.TransferRepository;
+import com.example.spring.core.transfer.entity.Status;
+import com.example.spring.core.transfer.entity.Transfer;
+import com.example.spring.core.transfer.repository.TransferRepository;
 import com.example.spring.core.transfer.TransferService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package com.example.spring.core.audit;
+package com.example.spring.core.audit.service;
 
 
 import com.example.spring.core.audit.entity.AuditLog;
