@@ -9,7 +9,7 @@ import com.example.spring.core.config.TransferProperties;
 import com.example.spring.core.transfer.entity.Status;
 import com.example.spring.core.transfer.entity.Transfer;
 import com.example.spring.core.transfer.repository.TransferRepository;
-import com.example.spring.core.transfer.TransferService;
+import com.example.spring.core.transfer.service.TransferService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

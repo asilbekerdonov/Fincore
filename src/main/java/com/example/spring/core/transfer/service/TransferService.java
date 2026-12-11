@@ -1,16 +1,14 @@
-package com.example.spring.core.transfer;
+package com.example.spring.core.transfer.service;
 
 import com.example.spring.core.account.entity.Account;
 import com.example.spring.core.account.repository.AccountRepository;
 import com.example.spring.core.audit.service.AuditService;
-
-
 import com.example.spring.core.config.TransferProperties;
-import com.example.spring.core.transfer.event.TransferCompletedEvent;
+import com.example.spring.core.shared.exception.BusinessRuleConflictException;
 import com.example.spring.core.transfer.entity.Status;
 import com.example.spring.core.transfer.entity.Transfer;
+import com.example.spring.core.transfer.event.TransferCompletedEvent;
 import com.example.spring.core.transfer.repository.TransferRepository;
-import com.example.spring.core.shared.exception.BusinessRuleConflictException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -21,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Objects;
 
 @Service
 public class TransferService {
@@ -47,6 +46,9 @@ public class TransferService {
     @Transactional
     public Transfer transfer(long fromId, long toId, BigDecimal amount) {
 
+
+
+
         if (!properties.enabled()) {
             throw BusinessRuleConflictException.transfersDisabled();
         }
@@ -56,7 +58,7 @@ public class TransferService {
         if (properties.maxAmount() != null && amount.compareTo(properties.maxAmount()) > 0) {
             throw BusinessRuleConflictException.maxAmountExceeded(properties.maxAmount(), amount);
         }
-        if (fromId == toId) {
+        if (Objects.equals(fromId, toId)) {
             throw BusinessRuleConflictException.sameAccount(fromId);
         }
         audit.log("transfer started: " + fromId + " --> " + toId + ", amount=" + amount);
