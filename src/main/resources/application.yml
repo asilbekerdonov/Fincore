@@ -13,3 +13,7 @@ fincore:
   monitor:
     enabled: true
     delay-ms: 60000
+
+jwt:
+  secret: ${JWT_SECRET:dGhpcy1pcy1hLXZlcnktc2VjdXJlLWJhc2U2NC1lbmNvZGVkLXNlY3JldC1rZXktZm9yLWp3dA==}
+  access-token-expiration-ms: 900000 # 15 минут
