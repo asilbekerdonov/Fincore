@@ -97,9 +97,10 @@ public class AuthService {
 
         return new UserProfileResponse(
                 user.getId(),
-                user.getName(),
                 user.getEmail(),
-                user.getRole().name()
+                user.getRole().name(),
+                user.getName()
+
         );
     }
 

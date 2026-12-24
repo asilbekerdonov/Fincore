@@ -4,6 +4,7 @@ import com.example.spring.core.security.jwt.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -48,8 +49,16 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers(SWAGGER_WHITELIST).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.GET, SWAGGER_WHITELIST).permitAll()
+//                        .requestMatchers(HttpMethod.GET, "/api/v1/accounts/**").authenticated()
+//                        .requestMatchers(HttpMethod.GET, "/api/v1/transfers/**").authenticated()
+//                        .requestMatchers(HttpMethod.POST, "/api/v1/transfers/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

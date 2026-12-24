@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.Optional;
 
 @Service
 public class JwtService {
@@ -81,5 +82,13 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+    public Optional<String> extractEmailFromAccessToken(String token) {
+        Claims claims = parseClaims(token);
+
+        if (!"access".equals(claims.get("type", String.class))) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(claims.getSubject());
     }
 }
