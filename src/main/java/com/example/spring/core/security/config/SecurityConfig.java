@@ -56,9 +56,6 @@ public class SecurityConfig {
                                 "/api/v1/auth/refresh"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, SWAGGER_WHITELIST).permitAll()
-//                        .requestMatchers(HttpMethod.GET, "/api/v1/accounts/**").authenticated()
-//                        .requestMatchers(HttpMethod.GET, "/api/v1/transfers/**").authenticated()
-//                        .requestMatchers(HttpMethod.POST, "/api/v1/transfers/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
