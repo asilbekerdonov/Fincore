@@ -1,6 +1,7 @@
 package com.example.spring.core.transfer.dto;
 
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -10,6 +11,6 @@ public record TransferRequest(
                                 Long id,
                                 @NotNull Long fromAccountId,
                               @NotNull Long toAccountId,
-                              @Positive @NotNull BigDecimal amount) {
+                                @Positive @NotNull @Digits(integer = 17, fraction = 2) BigDecimal amount) {
 }
 

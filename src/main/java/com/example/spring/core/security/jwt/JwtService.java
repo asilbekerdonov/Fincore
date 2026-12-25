@@ -1,16 +1,14 @@
 package com.example.spring.core.security.jwt;
 
-
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.util.Base64;
 import java.util.Date;
 import java.util.Optional;
 
@@ -26,17 +24,26 @@ public class JwtService {
             @Value("${jwt.access-token-expiration-ms:900000}") long accessTokenExpirationMs, // 15 минут
             @Value("${jwt.refresh-token-expiration-ms:604800000}") long refreshTokenExpirationMs // 7 дней
     ) {
-        this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret));
+        this.signingKey = createSigningKey(base64Secret);
         this.accessTokenExpirationMs = accessTokenExpirationMs;
         this.refreshTokenExpirationMs = refreshTokenExpirationMs;
     }
 
-    // 1. Генерация access-токена
+    private static SecretKey createSigningKey(String base64Secret) {
+        final byte[] keyBytes;
+        try {
+            keyBytes = Base64.getDecoder().decode(base64Secret);
+        } catch (IllegalArgumentException e) {
+            // исходную ошибку не передаём, чтобы части секрета не попали в лог
+            throw new IllegalStateException("JWT_SECRET не является корректным Base64");
+        }
+        return Keys.hmacShaKeyFor(keyBytes); // пустой и короткий ключ отклонит
+    }
+
     public String generateAccessToken(String email) {
         return buildToken(email, accessTokenExpirationMs, "access");
     }
 
-    // 2. Генерация refresh-токена
     public String generateRefreshToken(String email) {
         return buildToken(email, refreshTokenExpirationMs, "refresh");
     }
@@ -52,7 +59,6 @@ public class JwtService {
                 .compact();
     }
 
-
     public boolean isRefreshTokenValid(String token) {
         return isTokenValid(token, "refresh");
     }
@@ -67,9 +73,17 @@ public class JwtService {
         }
     }
 
-    // 4. Извлечение email
     public String extractEmail(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    public Optional<String> extractEmailFromAccessToken(String token) {
+        Claims claims = parseClaims(token);
+
+        if (!"access".equals(claims.get("type", String.class))) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(claims.getSubject());
     }
 
     private Claims parseClaims(String token) {
@@ -78,13 +92,5 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-    }
-    public Optional<String> extractEmailFromAccessToken(String token) {
-        Claims claims = parseClaims(token);
-
-        if (!"access".equals(claims.get("type", String.class))) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(claims.getSubject());
     }
 }

@@ -10,7 +10,7 @@ public class AccountMapper {
     public static AccountResponse toResponse(Account account) {
         return new AccountResponse(
                 account.getId(),
-                account.getOwner(),
+                account.getOwner().getId(),
                 account.getBalance()
         );
     }

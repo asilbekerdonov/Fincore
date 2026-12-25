@@ -44,11 +44,7 @@ public class TransferService {
     }
 
     @Transactional
-    public Transfer transfer(long fromId, long toId, BigDecimal amount) {
-
-
-
-
+    public Transfer transfer(long fromId, long toId, BigDecimal amount, String email) {
         if (!properties.enabled()) {
             throw BusinessRuleConflictException.transfersDisabled();
         }
@@ -58,7 +54,7 @@ public class TransferService {
         if (properties.maxAmount() != null && amount.compareTo(properties.maxAmount()) > 0) {
             throw BusinessRuleConflictException.maxAmountExceeded(properties.maxAmount(), amount);
         }
-        if (Objects.equals(fromId, toId)) {
+        if (fromId == toId) {
             throw BusinessRuleConflictException.sameAccount(fromId);
         }
         audit.log("transfer started: " + fromId + " --> " + toId + ", amount=" + amount);
@@ -67,60 +63,57 @@ public class TransferService {
         long secondId = Math.max(fromId, toId);
 
         Account firstAccount = accounts.findByIdForUpdate(firstId)
-                .orElseThrow(() -> new IllegalArgumentException("Account not found: " + firstId));
+                .orElseThrow(() -> new EntityNotFoundException("Account not found: " + firstId));
         Account secondAccount = accounts.findByIdForUpdate(secondId)
-                .orElseThrow(() -> new IllegalArgumentException("Account not found: " + secondId));
+                .orElseThrow(() -> new EntityNotFoundException("Account not found: " + secondId));
 
         Account from = (fromId == firstId) ? firstAccount : secondAccount;
         Account to = (toId == firstId) ? firstAccount : secondAccount;
+
+        // перевести можно только со своего счёта
+        if (!from.getOwner().getEmail().equals(email)) {
+            throw new EntityNotFoundException("Account not found: " + fromId);
+        }
 
         try {
             from.withdraw(amount);
         } catch (IllegalStateException ex) {
             throw BusinessRuleConflictException.insufficientFunds(
-                    from.getId(), // подставь геттер ID счёта, если отличается
-                    from.getBalance(), // подставь геттер баланса, если отличается
-                    amount
-            );
+                    from.getId(), from.getBalance(), amount);
         }
-
         to.deposit(amount);
 
-        Transfer saved = transfers.save(
-                new Transfer(fromId, toId, amount, Status.SUCCESSFUL)
-        );
+        Transfer saved = transfers.save(new Transfer(fromId, toId, amount, Status.SUCCESSFUL));
         eventPublisher.publishEvent(new TransferCompletedEvent(
-                saved.getId(),
-                fromId,
-                toId,
-                amount,
-                Instant.now()
-        ));
-
+                saved.getId(), fromId, toId, amount, Instant.now()));
         return saved;
     }
 
     @Transactional(readOnly = true)
-    public Transfer getById(Long id) {
-        return transfers.findById(id).orElseThrow(EntityNotFoundException::new) ;
+    public Transfer getById(Long id, String email) {
+        Transfer transfer = transfers.findById(id).orElseThrow(EntityNotFoundException::new);
+
+        // видят отправитель и получатель
+        if (!accounts.existsByIdAndOwnerEmail(transfer.getFromAccountId(), email)
+                && !accounts.existsByIdAndOwnerEmail(transfer.getToAccountId(), email)) {
+            throw new EntityNotFoundException();
+        }
+        return transfer;
     }
 
-
     @Transactional(readOnly = true)
-    public Page<Transfer> getHistory(Long accountId,  Status status, BigDecimal minAmount, Pageable pageable  ) {
-        if (accountId != null && !accounts.existsById(accountId)) {
-            throw new EntityNotFoundException("Balance with ID " + accountId + " not found!");
+    public Page<Transfer> getHistory(Long accountId, Status status, BigDecimal minAmount,
+                                     Pageable pageable, String email) {
+        if (!accounts.existsByIdAndOwnerEmail(accountId, email)) {
+            throw new EntityNotFoundException("Account not found: " + accountId);
         }
-
-        if ( minAmount != null && minAmount.compareTo(BigDecimal.ZERO) <= 0) {
+        if (minAmount != null && minAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount cannot equals to 0 or less!");
         }
-
         Specification<Transfer> spec = Specification
                 .where(TransferRepository.byAccountId(accountId))
                 .and(TransferRepository.amountGreaterThanOrEqual(minAmount))
                 .and(TransferRepository.hasStatus(status));
         return transfers.findAll(spec, pageable);
     }
-
 }

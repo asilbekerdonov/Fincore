@@ -1,5 +1,8 @@
 package com.example.spring.core.transfer.controller;
 
+import com.example.spring.core.account.dto.AccountResponse;
+import com.example.spring.core.account.entity.Account;
+import com.example.spring.core.account.mapper.AccountMapper;
 import com.example.spring.core.transfer.entity.Status;
 import com.example.spring.core.transfer.entity.Transfer;
 import com.example.spring.core.transfer.mapper.TransferMapper;
@@ -20,6 +23,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -46,30 +51,33 @@ public class TransferController {
     }
 
     @PostMapping
-    public ResponseEntity<TransferResponse> createTransfer(@Valid @RequestBody TransferRequest request) {
-        Transfer transfer =  transferService.transfer(
-                request.fromAccountId(),
-                request.toAccountId(),
-                request.amount()
-        );
-        TransferResponse response = TransferMapper.toResponse(transfer);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    public ResponseEntity<TransferResponse> createTransfer(
+            @Valid @RequestBody TransferRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Transfer transfer = transferService.transfer(
+                request.fromAccountId(), request.toAccountId(), request.amount(),
+                userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.CREATED).body(TransferMapper.toResponse(transfer));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TransferResponse> getTransfer(@PathVariable Long id) {
-        Transfer transfer = transferService.getById(id);
+    public ResponseEntity<TransferResponse> getTransfer(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Transfer transfer = transferService.getById(id, userDetails.getUsername());
         return ResponseEntity.ok(TransferMapper.toResponse(transfer));
     }
+
     @Operation(summary = "Get transfer history for an account")
     @GetMapping("/account/{accountId}")
     public Page<TransferResponse> getAccountTransfers(
             @PathVariable Long accountId,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @RequestParam(required = false) Status status,
-            @RequestParam(required = false) BigDecimal minAmount
-    ) {
-        return transferService.getHistory(accountId,  status, minAmount, pageable)
+            @RequestParam(required = false) BigDecimal minAmount,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return transferService
+                .getHistory(accountId, status, minAmount, pageable, userDetails.getUsername())
                 .map(TransferMapper::toResponse);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.spring.core.account.entity;
 
+import com.example.spring.core.user.entity.User;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -8,15 +9,20 @@ import java.math.BigDecimal;
 @Table(name = "accounts")
 
 public class Account {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(nullable = false, precision = 19, scale = 2)
     private Long id;
-    private String owner;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User owner;
+
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
 
     protected Account() {}
-    public Account(String owner, BigDecimal balance) {
+    public Account(User owner, BigDecimal balance) {
         this.owner = owner;
         this.balance = balance;
     }
@@ -31,7 +37,7 @@ public class Account {
     }
 
     public Long getId() { return id; }
-    public String getOwner() { return owner; }
+    public User getOwner() { return owner; }
     public BigDecimal getBalance() { return balance; }
 
 }
