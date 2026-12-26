@@ -28,6 +28,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 
 //@Operation(summary = "Create transfer")
@@ -53,13 +54,15 @@ public class TransferController {
     @PostMapping
     public ResponseEntity<TransferResponse> createTransfer(
             @Valid @RequestBody TransferRequest request,
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
             @AuthenticationPrincipal UserDetails userDetails) {
-        Transfer transfer = transferService.transfer(
+        TransferService.TransferResult result = transferService.transfer(
                 request.fromAccountId(), request.toAccountId(), request.amount(),
-                userDetails.getUsername());
-        return ResponseEntity.status(HttpStatus.CREATED).body(TransferMapper.toResponse(transfer));
+                userDetails.getUsername(), idempotencyKey);
+        HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
+        return ResponseEntity.status(status)
+                .body(TransferMapper.toResponse(result.transfer()));
     }
-
     @GetMapping("/{id}")
     public ResponseEntity<TransferResponse> getTransfer(
             @PathVariable Long id,

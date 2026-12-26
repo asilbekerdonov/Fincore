@@ -3,18 +3,22 @@ package com.example.spring.core.transfer.entity;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
-@Table(name = "transfers")
-
-
+@Table(
+        name = "transfers",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_transfers_user_idempotency_key",
+                columnNames = {"user_id", "idempotency_key"}
+        )
+)
 public class Transfer {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
 
     @Column(nullable = false)
     private Long fromAccountId;
@@ -32,16 +36,24 @@ public class Transfer {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "user_id", nullable = false, updatable = false)
+    private Long userId;
+
+    @Column(name = "idempotency_key", nullable = false, updatable = false)
+    private UUID idempotencyKey;
 
     protected Transfer() {
     }
 
-    public Transfer(Long fromAccountId, Long toAccountId, BigDecimal amount, Status status) {
+    public Transfer(Long fromAccountId, Long toAccountId, BigDecimal amount, Status status,
+                    Long userId, UUID idempotencyKey) {
         this.fromAccountId = fromAccountId;
         this.toAccountId = toAccountId;
         this.amount = amount;
         this.status = status;
         this.createdAt = Instant.now();
+        this.userId = userId;
+        this.idempotencyKey = idempotencyKey;
     }
 
     public Long getId() {
@@ -67,5 +79,12 @@ public class Transfer {
     public Instant getCreatedAt() {
         return createdAt;
     }
-}
 
+    public Long getUserId() {
+        return userId;
+    }
+
+    public UUID getIdempotencyKey() {
+        return idempotencyKey;
+    }
+}

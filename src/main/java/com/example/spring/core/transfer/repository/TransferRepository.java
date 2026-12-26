@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.math.BigDecimal;
+import java.util.Optional;
+import java.util.UUID;
 
 public interface TransferRepository extends JpaRepository<Transfer, Long> , JpaSpecificationExecutor<Transfer> {
 
@@ -34,8 +36,9 @@ public interface TransferRepository extends JpaRepository<Transfer, Long> , JpaS
     }
 
 
-    long countByStatus(Status status);
 
+    long countByStatus(Status status);
+    Optional<Transfer> findByUserIdAndIdempotencyKey(Long userId, UUID idempotencyKey);
 
 
 }

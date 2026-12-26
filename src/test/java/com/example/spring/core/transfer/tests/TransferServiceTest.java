@@ -19,6 +19,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,49 +43,120 @@ class TransferServiceTest {
     private ApplicationEventPublisher eventPublisher;
 
     private TransferService transferService;
+    private Account from;
+    private Account to;
 
     @BeforeEach
     void setUp() {
-        TransferProperties properties = new TransferProperties(new BigDecimal("10000.00"), true);
-        transferService = new TransferService(accounts, transfers, auditService, properties, eventPublisher);
+        transferService = serviceWith("10000.00", true);
+    }
+
+    private TransferService serviceWith(String maxAmount, boolean enabled) {
+        TransferProperties properties = new TransferProperties(new BigDecimal(maxAmount), enabled);
+        return new TransferService(accounts, transfers, auditService, properties, eventPublisher);
+    }
+
+    private void stubOwnedAccounts() {
+        User owner = mock(User.class);
+        when(owner.getEmail()).thenReturn(EMAIL);
+        when(owner.getId()).thenReturn(3L);
+        from = new Account(owner, new BigDecimal("500.00"));
+        to = new Account(owner, new BigDecimal("200.00"));
+        when(accounts.findByIdForUpdate(1L)).thenReturn(Optional.of(from));
+        when(accounts.findByIdForUpdate(2L)).thenReturn(Optional.of(to));
+    }
+
+    private Transfer stubPreviousTransfer(String amount, UUID key) {
+        Transfer previous = new Transfer(1L, 2L, new BigDecimal(amount), Status.SUCCESSFUL, 3L, key);
+        when(transfers.findByUserIdAndIdempotencyKey(3L, key)).thenReturn(Optional.of(previous));
+        return previous;
+    }
+
+    private void assertNothingChanged() {
+        assertEquals(new BigDecimal("500.00"), from.getBalance());
+        assertEquals(new BigDecimal("200.00"), to.getBalance());
+        verify(transfers, never()).save(any(Transfer.class));
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
     void shouldTransferSuccessfullyAndUpdateBalances() {
-        User owner = mock(User.class);
-        when(owner.getEmail()).thenReturn(EMAIL);
-        Account from = new Account(owner, new BigDecimal("500.00"));
-        Account to = new Account(owner, new BigDecimal("200.00"));
-
-        when(accounts.findByIdForUpdate(1L)).thenReturn(Optional.of(from));
-        when(accounts.findByIdForUpdate(2L)).thenReturn(Optional.of(to));
+        stubOwnedAccounts();
+        UUID key = UUID.randomUUID();
         when(transfers.save(any(Transfer.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Transfer result = transferService.transfer(1L, 2L, new BigDecimal("150.00"), EMAIL);
+        var result = transferService.transfer(1L, 2L, new BigDecimal("150.00"), EMAIL, key);
 
-        assertEquals(Status.SUCCESSFUL, result.getStatus());
+        assertTrue(result.created());
+        assertEquals(Status.SUCCESSFUL, result.transfer().getStatus());
         assertEquals(new BigDecimal("350.00"), from.getBalance());
         assertEquals(new BigDecimal("350.00"), to.getBalance());
+        verify(transfers).findByUserIdAndIdempotencyKey(3L, key);
         verify(transfers).save(any(Transfer.class));
         verify(auditService, atLeastOnce()).log(anyString());
     }
 
     @Test
     void shouldThrowWhenTransfersDisabled() {
-        TransferProperties disabled = new TransferProperties(new BigDecimal("10000.00"), false);
-        TransferService service = new TransferService(accounts, transfers, auditService, disabled, eventPublisher);
+        stubOwnedAccounts();
+        TransferService disabled = serviceWith("10000.00", false);
 
-        assertThrows(BusinessRuleConflictException.class,
-                () -> service.transfer(1L, 2L, new BigDecimal("50.00"), EMAIL));
+        BusinessRuleConflictException ex = assertThrows(BusinessRuleConflictException.class,
+                () -> disabled.transfer(1L, 2L, new BigDecimal("50.00"), EMAIL, UUID.randomUUID()));
 
-        verifyNoInteractions(accounts, transfers, auditService);
+        assertEquals("TRANSFERS_DISABLED", ex.getErrorCode());
+        assertNothingChanged();
     }
 
     @Test
     void shouldThrowWhenAmountExceedsMaxLimit() {
-        assertThrows(BusinessRuleConflictException.class,
-                () -> transferService.transfer(1L, 2L, new BigDecimal("20000.00"), EMAIL));
+        stubOwnedAccounts();
 
-        verifyNoInteractions(accounts, transfers, auditService);
+        BusinessRuleConflictException ex = assertThrows(BusinessRuleConflictException.class,
+                () -> transferService.transfer(1L, 2L, new BigDecimal("20000.00"), EMAIL, UUID.randomUUID()));
+
+        assertEquals("MAX_AMOUNT_EXCEEDED", ex.getErrorCode());
+        assertNothingChanged();
+    }
+
+    @Test
+    void shouldReturnExistingTransferWhenDisabled() {
+        stubOwnedAccounts();
+        UUID key = UUID.randomUUID();
+        Transfer previous = stubPreviousTransfer("50.00", key);
+
+        var result = serviceWith("10000.00", false)
+                .transfer(1L, 2L, new BigDecimal("50.00"), EMAIL, key);
+
+        assertFalse(result.created());
+        assertSame(previous, result.transfer());
+        assertNothingChanged();
+    }
+
+    @Test
+    void shouldReturnExistingTransferWhenLimitReduced() {
+        stubOwnedAccounts();
+        UUID key = UUID.randomUUID();
+        Transfer previous = stubPreviousTransfer("500.00", key);
+
+        var result = serviceWith("300.00", true)
+                .transfer(1L, 2L, new BigDecimal("500.00"), EMAIL, key);
+
+        assertFalse(result.created());
+        assertSame(previous, result.transfer());
+        assertNothingChanged();
+    }
+
+    @Test
+    void shouldThrowConflictWhenIdempotencyKeyReusedWithDifferentParameters() {
+        stubOwnedAccounts();
+        UUID key = UUID.randomUUID();
+        stubPreviousTransfer("50.00", key);
+
+        BusinessRuleConflictException ex = assertThrows(BusinessRuleConflictException.class,
+                () -> transferService.transfer(1L, 2L, new BigDecimal("100.00"), EMAIL, key));
+
+        assertEquals("IDEMPOTENCY_KEY_REUSED", ex.getErrorCode());
+        assertNothingChanged();
     }
 }

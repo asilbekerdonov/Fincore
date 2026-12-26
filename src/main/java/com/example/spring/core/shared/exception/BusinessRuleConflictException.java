@@ -75,6 +75,15 @@ public class BusinessRuleConflictException extends RuntimeException {
         );
     }
 
+    public static BusinessRuleConflictException idempotencyKeyReused() {
+        return new BusinessRuleConflictException(
+                "idempotency-key-reused",
+                "Idempotency Key Reused",
+                "IDEMPOTENCY_KEY_REUSED",
+                "Idempotency-Key was already used with different parameters",
+                Map.of()
+        );
+    }
     public String getTypeSlug() { return typeSlug; }
     public String getTitle() { return title; }
     public String getErrorCode() { return errorCode; }
