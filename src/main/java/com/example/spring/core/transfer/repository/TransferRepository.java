@@ -5,7 +5,8 @@ import com.example.spring.core.transfer.entity.Transfer;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-
+import org.springframework.data.jpa.repository.Query;
+import com.example.spring.core.transfer.dto.TransferStatisticsResponse;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,5 +41,17 @@ public interface TransferRepository extends JpaRepository<Transfer, Long> , JpaS
     long countByStatus(Status status);
     Optional<Transfer> findByUserIdAndIdempotencyKey(Long userId, UUID idempotencyKey);
 
+
+
+    @Query("""
+        select new com.example.spring.core.transfer.dto.TransferStatisticsResponse(
+            count(t),
+            count(case when t.status = com.example.spring.core.transfer.entity.Status.SUCCESSFUL then 1 end),
+            count(case when t.status = com.example.spring.core.transfer.entity.Status.PENDING then 1 end),
+            sum(case when t.status = com.example.spring.core.transfer.entity.Status.SUCCESSFUL then t.amount end)
+        )
+        from Transfer t
+        """)
+    TransferStatisticsResponse getStatistics();
 
 }
