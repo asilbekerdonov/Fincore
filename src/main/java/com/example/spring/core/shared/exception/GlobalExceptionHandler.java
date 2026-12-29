@@ -3,17 +3,25 @@ package com.example.spring.core.shared.exception;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+
 
 import java.util.Arrays;
 import java.util.List;
@@ -23,6 +31,8 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     private final ProblemDetailFactory problemFactory;
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     public GlobalExceptionHandler(ProblemDetailFactory problemFactory) {
         this.problemFactory = problemFactory;
@@ -161,5 +171,30 @@ public class GlobalExceptionHandler {
         }
 
         return respond(problem);
+    }
+    @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
+    public void rethrowSecurity(RuntimeException ex) {
+        throw ex; // 401/403 формирует Security
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+        HttpHeaders headers = new HttpHeaders();
+
+        // стандартные MVC-ошибки (404, 405, 415) сохраняют свой статус
+        if (ex instanceof ErrorResponse error) {
+            status = HttpStatus.valueOf(error.getStatusCode().value());
+            headers = error.getHeaders();
+        }
+        if (status.is5xxServerError()) {
+            log.error("Unhandled exception: {} {}", request.getMethod(), request.getRequestURI(), ex);
+        }
+
+        ProblemDetail problem = problemFactory.create(
+                status, status.name().toLowerCase().replace('_', '-'),
+                status.getReasonPhrase(), status.getReasonPhrase(),
+                status.name(), request);
+        return ResponseEntity.status(status).headers(headers).body(problem);
     }
 }
