@@ -59,28 +59,24 @@ public class JwtService {
                 .compact();
     }
 
-    public boolean isRefreshTokenValid(String token) {
-        return isTokenValid(token, "refresh");
+
+
+    public Optional<String> extractEmailFromAccessToken(String token) {
+        return extractEmailByTokenType(token, "access");
     }
 
-    private boolean isTokenValid(String token, String expectedType) {
+    public Optional<String> extractEmailFromRefreshToken(String token) {
         try {
-            Claims claims = parseClaims(token);
-            String type = claims.get("type", String.class);
-            return expectedType.equals(type);
+            return extractEmailByTokenType(token, "refresh");
         } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            return Optional.empty();
         }
     }
 
-    public String extractEmail(String token) {
-        return parseClaims(token).getSubject();
-    }
-
-    public Optional<String> extractEmailFromAccessToken(String token) {
+    private Optional<String> extractEmailByTokenType(String token, String expectedType) {
         Claims claims = parseClaims(token);
 
-        if (!"access".equals(claims.get("type", String.class))) {
+        if (!expectedType.equals(claims.get("type", String.class))) {
             return Optional.empty();
         }
         return Optional.ofNullable(claims.getSubject());

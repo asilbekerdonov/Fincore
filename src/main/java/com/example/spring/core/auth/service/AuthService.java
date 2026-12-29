@@ -7,6 +7,7 @@ import com.example.spring.core.auth.dto.RefreshTokenRequest;
 import com.example.spring.core.auth.dto.RegisterRequest;
 import com.example.spring.core.auth.dto.UserProfileResponse;
 import com.example.spring.core.security.jwt.JwtService;
+import com.example.spring.core.shared.exception.InvalidRefreshTokenException;
 import com.example.spring.core.user.entity.User;
 import com.example.spring.core.user.repository.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -71,18 +72,13 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse refreshToken(RefreshTokenRequest request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Запрос не должен быть пустым");
-        }
-
         String refreshToken = request.refreshToken();
-        if (refreshToken == null || refreshToken.isBlank() || !jwtService.isRefreshTokenValid(refreshToken)) {
-            throw new IllegalArgumentException("Невалидный или истекший refresh-токен");
-        }
 
-        String email = jwtService.extractEmail(refreshToken);
+
+        String email = jwtService.extractEmailFromRefreshToken(refreshToken)
+                .orElseThrow(InvalidRefreshTokenException::new);
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Пользователь не найден"));
+                .orElseThrow(InvalidRefreshTokenException::new);
 
         String newAccessToken = jwtService.generateAccessToken(user.getEmail());
         String newRefreshToken = jwtService.generateRefreshToken(user.getEmail());
