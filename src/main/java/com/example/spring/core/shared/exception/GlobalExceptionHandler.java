@@ -13,7 +13,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -138,5 +140,26 @@ public class GlobalExceptionHandler {
     }
     private ResponseEntity<ProblemDetail> respond(ProblemDetail problem) {
         return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = problemFactory.create(
+                HttpStatus.BAD_REQUEST, "invalid-parameter", "Invalid Parameter",
+                "Invalid value for parameter '" + ex.getName() + "'",
+                "INVALID_PARAMETER", request);
+        problem.setProperty("parameter", ex.getName());
+
+        Class<?> type = ex.getRequiredType();
+        if (type != null && type.isEnum()) {
+            List<String> allowedValues = Arrays.stream(type.getEnumConstants())
+                    .map(constant -> ((Enum<?>) constant).name())
+                    .toList();
+            problem.setProperty("allowedValues", allowedValues);
+        }
+
+        return respond(problem);
     }
 }
