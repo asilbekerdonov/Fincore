@@ -25,6 +25,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @RestControllerAdvice
@@ -47,7 +48,7 @@ public class GlobalExceptionHandler {
                 && "uk_transfers_user_idempotency_key".equalsIgnoreCase(cause.getConstraintName())) {
             return handleConflict(BusinessRuleConflictException.idempotencyKeyReused(), request);
         }
-        throw ex; // другие нарушения не маскируем под 409
+        return handleUnexpected(ex, request); // другие нарушения не маскируем под 409
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
@@ -69,9 +70,12 @@ public class GlobalExceptionHandler {
             Exception ex,
             HttpServletRequest request
     ) {
-        String detail = ex instanceof HttpMessageNotReadableException
-                ? "Malformed JSON request body"
-                : ex.getMessage();
+        String detail = "Invalid request parameters";
+        if (ex instanceof HttpMessageNotReadableException) {
+            detail = "Malformed JSON request body";
+        } else if (ex instanceof ConstraintViolationException) {
+            detail = "Request validation failed";
+        }
 
         return respond(problemFactory.create(
                 HttpStatus.BAD_REQUEST, "bad-request", "Bad Request",
@@ -89,15 +93,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<ProblemDetail> handleNotFound(
-            EntityNotFoundException ex,
-            HttpServletRequest request
-    ) {
-        String detail = ex.getMessage() != null ? ex.getMessage() : "Requested resource was not found";
-
+    public ResponseEntity<ProblemDetail> handleNotFound(HttpServletRequest request) {
         return respond(problemFactory.create(
                 HttpStatus.NOT_FOUND, "resource-not-found", "Resource Not Found",
-                detail, "NOT_FOUND", request));
+                "Requested resource was not found", "NOT_FOUND", request));
     }
 
     @ExceptionHandler(BusinessRuleConflictException.class)
@@ -182,18 +181,23 @@ public class GlobalExceptionHandler {
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
         HttpHeaders headers = new HttpHeaders();
 
+
+
         // стандартные MVC-ошибки (404, 405, 415) сохраняют свой статус
         if (ex instanceof ErrorResponse error) {
             status = HttpStatus.valueOf(error.getStatusCode().value());
             headers = error.getHeaders();
         }
         if (status.is5xxServerError()) {
-            log.error("Unhandled exception: {} {}", request.getMethod(), request.getRequestURI(), ex);
+            log.error("Unhanhdled exception: {} {}", request.getMethod(), request.getRequestURI(), ex);
         }
+        String detail = status == HttpStatus.INTERNAL_SERVER_ERROR
+                ? "An unexpected error occurred"
+                : status.getReasonPhrase();
 
         ProblemDetail problem = problemFactory.create(
-                status, status.name().toLowerCase().replace('_', '-'),
-                status.getReasonPhrase(), status.getReasonPhrase(),
+                status, status.name().toLowerCase(Locale.ROOT).replace('_', '-'),
+                status.getReasonPhrase(), detail,
                 status.name(), request);
         return ResponseEntity.status(status).headers(headers).body(problem);
     }
