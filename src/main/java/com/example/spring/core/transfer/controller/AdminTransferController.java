@@ -5,6 +5,7 @@ import com.example.spring.core.transfer.entity.Status;
 import com.example.spring.core.transfer.mapper.TransferMapper;
 import com.example.spring.core.transfer.dto.TransferStatisticsResponse;
 import com.example.spring.core.transfer.service.AdminTransferService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -33,6 +34,8 @@ public class AdminTransferController {
             @RequestParam(required = false) Status status,
             @RequestParam(required = false) BigDecimal minAmount,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+
+
         return adminTransferService.getAll(status, minAmount, pageable)
                 .map(TransferMapper::toResponse);
     }

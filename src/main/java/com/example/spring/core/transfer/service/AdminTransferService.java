@@ -26,6 +26,7 @@ public class AdminTransferService {
 
     @Transactional(readOnly = true)
     public Page<Transfer> getAll(Status status, BigDecimal minAmount, Pageable pageable) {
+        TransferSort.validate(pageable.getSort());
         if (minAmount != null && minAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("minAmount must be greater than zero");
         }

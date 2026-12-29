@@ -140,9 +140,12 @@ public class TransferService {
     @Transactional(readOnly = true)
     public Page<Transfer> getHistory(Long accountId, Status status, BigDecimal minAmount,
                                      Pageable pageable, String email) {
+
         if (!accounts.existsByIdAndOwnerEmail(accountId, email)) {
             throw new EntityNotFoundException("Account not found: " + accountId);
         }
+        TransferSort.validate(pageable.getSort());
+
         if (minAmount != null && minAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount cannot equals to 0 or less!");
         }

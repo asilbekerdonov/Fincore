@@ -1,12 +1,8 @@
 package com.example.spring.core.shared.exception;
+
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
-import java.net.URI;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -17,10 +13,17 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.List;
+import java.util.Map;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final String PROBLEM_BASE_URI = "https://api.example.com/problems/";
+    private final ProblemDetailFactory problemFactory;
+
+    public GlobalExceptionHandler(ProblemDetailFactory problemFactory) {
+        this.problemFactory = problemFactory;
+    }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ProblemDetail> handleDataIntegrity(
@@ -34,21 +37,14 @@ public class GlobalExceptionHandler {
         throw ex; // другие нарушения не маскируем под 409
     }
 
-
     @ExceptionHandler(MissingRequestHeaderException.class)
     public ResponseEntity<ProblemDetail> handleMissingHeader(
             MissingRequestHeaderException ex,
             HttpServletRequest request
     ) {
-        ProblemDetail problem = buildProblem(
-                HttpStatus.BAD_REQUEST,
-                "bad-request",
-                "Bad Request",
-                "Missing required header: " + ex.getHeaderName(),
-                request
-        );
-        problem.setProperty("code", "BAD_REQUEST");
-        return ResponseEntity.badRequest().body(problem);
+        return respond(problemFactory.create(
+                HttpStatus.BAD_REQUEST, "bad-request", "Bad Request",
+                "Missing required header: " + ex.getHeaderName(), "BAD_REQUEST", request));
     }
 
     @ExceptionHandler({
@@ -64,16 +60,19 @@ public class GlobalExceptionHandler {
                 ? "Malformed JSON request body"
                 : ex.getMessage();
 
-        ProblemDetail problem = buildProblem(
-                HttpStatus.BAD_REQUEST,
-                "bad-request",
-                "Bad Request",
-                detail,
-                request
-        );
-        problem.setProperty("code", "BAD_REQUEST");
+        return respond(problemFactory.create(
+                HttpStatus.BAD_REQUEST, "bad-request", "Bad Request",
+                detail, "BAD_REQUEST", request));
+    }
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problem);
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ProblemDetail> handleCodedBadRequest(
+            BadRequestException ex,
+            HttpServletRequest request
+    ) {
+        return respond(problemFactory.create(
+                HttpStatus.BAD_REQUEST, ex.getTypeSlug(), ex.getTitle(),
+                ex.getMessage(), ex.getErrorCode(), request));
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
@@ -81,16 +80,11 @@ public class GlobalExceptionHandler {
             EntityNotFoundException ex,
             HttpServletRequest request
     ) {
-        ProblemDetail problem = buildProblem(
-                HttpStatus.NOT_FOUND,
-                "resource-not-found",
-                "Resource Not Found",
-                ex.getMessage() != null ? ex.getMessage() : "Requested resource was not found",
-                request
-        );
-        problem.setProperty("code", "NOT_FOUND");
+        String detail = ex.getMessage() != null ? ex.getMessage() : "Requested resource was not found";
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+        return respond(problemFactory.create(
+                HttpStatus.NOT_FOUND, "resource-not-found", "Resource Not Found",
+                detail, "NOT_FOUND", request));
     }
 
     @ExceptionHandler(BusinessRuleConflictException.class)
@@ -98,35 +92,15 @@ public class GlobalExceptionHandler {
             BusinessRuleConflictException ex,
             HttpServletRequest request
     ) {
-        ProblemDetail problem = buildProblem(
-                HttpStatus.CONFLICT,
-                ex.getTypeSlug(), // например, "limit-exceeded" или "entity-disabled"
-                ex.getTitle(),    // например, "Limit Exceeded"
-                ex.getMessage(),
-                request
-        );
-        problem.setProperty("code", ex.getErrorCode()); // например, "MAX_AMOUNT_EXCEEDED"
+        ProblemDetail problem = problemFactory.create(
+                HttpStatus.CONFLICT, ex.getTypeSlug(), ex.getTitle(),
+                ex.getMessage(), ex.getErrorCode(), request);
         if (ex.getMetadata() != null && !ex.getMetadata().isEmpty()) {
             problem.setProperty("metadata", ex.getMetadata());
         }
-
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+        return respond(problem);
     }
 
-    private ProblemDetail buildProblem(
-            HttpStatus status,
-            String typeSlug,
-            String title,
-            String detail,
-            HttpServletRequest request
-    ) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setType(URI.create(PROBLEM_BASE_URI + typeSlug));
-        problem.setTitle(title);
-        problem.setInstance(URI.create(request.getRequestURI()));
-        problem.setProperty("timestamp", Instant.now());
-        return problem;
-    }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleValidation(
             MethodArgumentNotValidException ex,
@@ -138,16 +112,14 @@ public class GlobalExceptionHandler {
                         "message", String.valueOf(error.getDefaultMessage())))
                 .toList();
 
-        ProblemDetail problem = buildProblem(
-                HttpStatus.BAD_REQUEST,
-                "validation-error",
-                "Validation Failed",
-                "One or more fields failed validation",
-                request
-        );
-        problem.setProperty("code", "VALIDATION_ERROR");
+        ProblemDetail problem = problemFactory.create(
+                HttpStatus.BAD_REQUEST, "validation-error", "Validation Failed",
+                "One or more fields failed validation", "VALIDATION_ERROR", request);
         problem.setProperty("errors", errors);
+        return respond(problem);
+    }
 
-        return ResponseEntity.badRequest().body(problem);
+    private ResponseEntity<ProblemDetail> respond(ProblemDetail problem) {
+        return ResponseEntity.status(problem.getStatus()).body(problem);
     }
 }
